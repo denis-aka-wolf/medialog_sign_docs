@@ -1,89 +1,102 @@
 ---
-title: Интеграция с КриптоПро
-tags: [cryptopro, bridge, cades]
+title: CryptoPro Native Bridge
+tags: [cryptopro, native-bridge, cades, windows]
 ---
 
-# CryptoPro Bridge
+# CryptoPro Native Bridge
 
 ## Назначение
 
-Bridge изолирует Windows COM automation от Flutter. Реализация находится в каталоге `medialog_sign_cryptopro/windows_bridge`, Dart-клиент в `flutter/lib/integrations/cryptopro/cryptopro_bridge_client.dart`.
+Native Bridge — нативный Windows x64 процесс, который принимает одну JSON-команду через stdin, выполняет операцию CryptoPro CAdES и возвращает один JSON-ответ в stdout.
 
-## Стек
+Исходный код: `native/src/main.cpp`.
+Исполняемый файл после сборки: `native/build-x64/Release/cryptopro_native_bridge.exe`.
 
-- Windows 10/11 x64.
-- C# 7.3.
-- .NET Framework 4.8.
-- COM automation CAdESCOM.
-- CryptoPro CSP и зарегистрированный x64 CAdESCOM.
-- Flutter/Dart для вызывающей стороны.
+Это отдельная реализация на C++ с CryptoPro CAdES SDK. Не путать её с ранним проектным каркасом COM/C# CAdESCOM.
 
-## Протокол
+## Требования
 
-Один процесс на один запрос. Запрос записывается в stdin как JSON; ответ читается из stdout как JSON-конверт.
+- Windows x64.
+- CryptoPro CSP с поддерживаемым ГОСТ-провайдером.
+- CryptoPro SDK для сборки.
+- CryptoPro CAdES Runtime x64 для запуска.
+- MSVC x64 и CMake требуемых проектом версий.
 
-Пример проверки доступности:
+На целевой машине Runtime должен быть установлен отдельно от SDK. Для используемого комплекта SDK пакет Runtime: `C:\Program Files (x86)\Crypto Pro\SDK\bin\cades-x64.msi`.
 
-```json
-{"action":"status"}
+## Протокол stdin/stdout
+
+Один запуск EXE обрабатывает одну строку JSON. Запрос передаётся через pipeline PowerShell, а не вводится как отдельная команда PowerShell.
+
+Из корня репозитория:
+
+```powershell
+$Bridge = ".\native\build-x64\Release\cryptopro_native_bridge.exe"
+'{"action":"status"}' | & $Bridge
+'{"action":"list-certificates"}' | & $Bridge
 ```
 
-Пример списка сертификатов:
+Не запускайте `list-certificates` отдельно: это значение поля `action`, а не имя командлета.
 
-```json
-{"action":"list-certificates"}
-```
+Успешный ответ имеет конверт `{"ok":true,"action":"...","data":{...}}`. Ошибка возвращается как `{"ok":false,"action":"...","error":{"code":"...","message":"..."}}`.
 
-Dart-клиент реализует следующие действия:
+## Поддерживаемые действия
 
 | action | Назначение |
 |---|---|
-| `status` | Проверка COM-компонентов |
-| `list-certificates` | Чтение `CurrentUser\\My` |
-| `sign-detached` | Создание отсоединённой CAdES-BES |
-| `sign-attached` | Создание присоединённой CAdES-BES |
+| `status` | Версия, архитектура, загрузка CAdES DLL и список CryptoPro CSP providers |
+| `list-certificates` | Перечень сертификатов из `CurrentUser\My` |
+| `sign-detached` | Отсоединённая подпись |
+| `sign-attached` | Присоединённая подпись |
 | `verify-detached` | Проверка отсоединённой подписи |
+| `verify-attached` | Проверка присоединённой подписи |
+| `upgrade-signature` | Повышение существующей подписи до CAdES-T или CAdES-X Long Type 1 |
 
-Поля запроса подписания: `inputPath`, `outputPath`, `thumbprint`. Проверка использует `inputPath` и `signaturePath`.
+Профили, распознаваемые Bridge: `CAdES-BES`, `CAdES-T`, `CAdES-X Long Type 1`. Фактическое успешное выполнение каждого профиля проверяется отдельным интеграционным тестом.
 
-## Модель сертификата в Dart
+## Сертификаты
 
-Класс `CryptoProCertificate` содержит:
+Bridge читает хранилище сертификатов `CurrentUser\My` текущего Windows-пользователя. В объекте сертификата возвращаются:
 
-- `thumbprint`
-- `subjectName`
-- `issuerName`
-- `serialNumber`
-- `validFrom`, `validTo`
-- `hasPrivateKey`
-- `dateRangeValid`
-- `isReadyForSigning`
+- `thumbprint`, `subjectName`, `issuerName`, `serialNumber`;
+- `validFrom`, `validTo`;
+- `hasPrivateKey`;
+- `dateRangeValid`;
+- `isReadyForSigning`.
 
-## Ошибки клиента
+`isReadyForSigning` вычисляется по наличию связи сертификата с закрытым ключом и попаданию текущей даты в срок действия. Это не проверка построения доверенной цепочки, статуса отзыва или фактической доступности токена. Реальная возможность подписания подтверждается операцией `sign-detached` или `sign-attached`.
 
-Клиент формирует `CryptoProBridgeException` с кодом и сообщением. В коде явно предусмотрены:
-- `BRIDGE_NOT_FOUND`
-- `BRIDGE_START_FAILED`
-- `INVALID_BRIDGE_RESPONSE`
-- `OPERATION_FAILED`
-- `OPERATION_TIMEOUT`
+Подробные PowerShell-примеры: [[11-Практика-Native-Bridge]].
 
-Таймаут клиента по умолчанию: 90 секунд.
+## Подписание и проверка
 
-## Ограничения текущего каркаса
+Для detached-подписания используются поля:
 
-- Читается только `CurrentUser\\My` текущего Windows-профиля.
-- Нет автоматического импорта сертификатов/контейнеров.
-- Нет экспорта закрытых ключей.
-- Нет автоматической проверки OCSP/CRL и политики доверия.
-- Нет прямой записи в MSIGN.
-- Совместимость с конкретным контуром НетрИки ещё должна быть подтверждена.
-- COM-вызовы не были выполнены в среде разработки документации. Нужен тест на целевой Windows-машине.
+- `action`: `sign-detached`;
+- `inputPath`: путь к исходному файлу;
+- `outputPath`: путь к файлу подписи;
+- `thumbprint`: thumbprint сертификата;
+- `profile`: профиль CAdES.
 
-## Сборка
+Для проверки detached-подписи используются `action: verify-detached`, `inputPath`, `signaturePath` и `profile`.
 
-Откройте `MedialogSign.CryptoProBridge.csproj` в Visual Studio 2022, выберите `Release | x64` и соберите. Ожидаемый путь:
+Результат проверки содержит `valid`, `apiSucceeded`, `statusCode`, `status`, сведения о подписанте и времени. При ошибке API также может возвращаться `win32Error`.
 
-`windows_bridge/bin/Release/MedialogSign.CryptoProBridge.exe`
+Важно различать криптографическую целостность подписи и доверие к цепочке сертификата. Например, `no_chain` / `0x800B010A` указывает на проблему построения цепочки. После исправления хранилища доверенных сертификатов повторно проверяется та же подпись. `bad_signature` / `0x80091007` при изменённом после подписания документе является ожидаемым отрицательным результатом.
 
-Полный план: [[05-Сборка-и-запуск]].
+## Алгоритм ключа
+
+Перед подписанием Bridge сопоставляет OID открытого ключа сертификата с OID хеш-алгоритма. Для неподдерживаемого сопоставления возвращается `UNSUPPORTED_KEY_ALGORITHM` до вызова CAdES API. Наличие сертификата в списке само по себе не доказывает возможность подписания; это проверяется реальной операцией.
+
+## Ограничения и следующие проверки
+
+- Хранилище сертификатов ограничено `CurrentUser\My` пользователя процесса.
+- Проверка цепочки зависит от доверенных корневых и промежуточных сертификатов Windows.
+- Проверка отзыва и политика доверия должны тестироваться отдельно на целевой конфигурации.
+- Нужны отдельные интеграционные тесты CAdES-T, CAdES-X Long Type 1 и upgrade.
+- Нужны проверки отмены PIN, отключения токена, нескольких Windows-профилей, RDP и больших файлов.
+- Совместимость с принимающей системой НетрИка ещё должна быть подтверждена.
+
+## Сборка и тестирование
+
+Сборка и smoke test описаны в [[05-Сборка-и-запуск]]. Практические операции и фактические результаты интеграционного теста описаны в [[11-Практика-Native-Bridge]] и [[06-Тестирование]].
