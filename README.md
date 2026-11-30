@@ -1,3 +1,5 @@
+![[assets/medialog-sign-logo.svg|640]]
+
 # Medialog Sign CryptoPro
 
 Откройте репозиторий как Obsidian vault. Главная точка входа: [[Главная]].
