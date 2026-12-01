@@ -10,7 +10,7 @@ tags: [server, windows, identity, security, cryptopro]
 
 При обновлении существующей службы `MedialogSign` её фактическая identity сохраняется независимо от выбранного значения в мастере. Диагностика определяет identity фактического процесса по SID.
 
-Windows предоставляет эту identity автоматически:
+Для выбранного варианта `NT SERVICE\\MedialogSign` Windows предоставляет эту identity автоматически:
 - локальный пользователь через NetUserAdd не создаётся;
 - пароль не задаётся и не хранится;
 - отдельное назначение `SeServiceLogonRight` не требуется;
