@@ -6,7 +6,7 @@ tags: [server, windows, identity, security, cryptopro]
 
 ## Учётная запись службы
 
-Server Setup 2.0 регистрирует службу с внутренним именем `MedialogSign` и запускает её от виртуальной учётной записи Windows `NT SERVICE\MedialogSign`.
+Server Setup 2.0 при новой установке по умолчанию регистрирует службу `MedialogSign` под виртуальной учётной записью Windows `NT SERVICE\MedialogSign`. Диагностика определяет фактическую identity службы по SID. Если служба запущена под обычной пользовательской учётной записью, Native Bridge автоматически переключает хранилище сертификатов подписантов на `CurrentUser\MY`. Текущий мастер установки пока не предлагает отдельный выбор учётной записи.
 
 Windows предоставляет эту identity автоматически:
 - локальный пользователь через NetUserAdd не создаётся;
@@ -28,7 +28,12 @@ Root CA, Issuing CA и TLS-сертификат HTTPS-сервера созда�
 
 ### 2. Сертификаты подписантов CryptoPro
 
-Native Bridge для CAdES-подписания использует машинное хранилище Windows `LocalMachine\MY`.
+Native Bridge выбирает хранилище сертификатов подписантов по SID фактического процесса:
+
+- обычная пользовательская identity: `CurrentUser\MY` и пользовательский контейнер CryptoPro;
+- `NT SERVICE\...` и встроенные системные identity: `LocalMachine\MY` и машинный контейнер CryptoPro.
+
+Для `NT SERVICE\MedialogSign` закрытому ключу назначается право чтения/использования для этой service identity. Для обычной пользовательской учётной записи используется профиль и контейнер именно этой учётной записи.
 
 Для каждого сертификата подписанта требуется:
 1. Установить сертификат в **Сертификаты (локальный компьютер) → Личное**.
@@ -41,7 +46,7 @@ CryptoPro поддерживает разные типы носителей и �
 
 ## Профиль и хранилища
 
-`CurrentUser\MY` процесса службы и `LocalMachine\MY` компьютера имеют разное назначение. Service-specific certificate store Windows также не следует считать эквивалентом `CurrentUser\MY` для CryptoPro CSP: Native Bridge явно открывает `LocalMachine\MY`.
+`CurrentUser\MY` и `LocalMachine\MY` имеют разное назначение. Выбранное хранилище подписанта зависит от SID процесса. Service-specific certificate store Windows не используется как автоматическая замена этим хранилищам.
 
 Административный endpoint `GET /api/v1/admin/diagnostics` показывает `userProfilePath`, `userProfileDirectoryExists` и доступность `CurrentUser\MY` процесса службы. Так можно проверить, какой профиль реально видит работающий процесс, не предполагая его расположение заранее.
 
