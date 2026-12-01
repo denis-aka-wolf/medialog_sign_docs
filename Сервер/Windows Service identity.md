@@ -17,7 +17,7 @@ Server Setup 2.0 регистрирует службу с внутренним �
 - Windows автоматически обеспечивает право входа в качестве службы, поэтому установщик не назначает SeServiceLogonRight вручную;
 - ServiceProvisioner включает Service SID типа UNRESTRICTED и назначает этому SID ACL на Program Files и ProgramData.
 
-LocalSystem не используется. При обновлении старая служба с внутренним именем MedialogSigningService останавливается; её регистрация удаляется только после успешного запуска новой службы MedialogSign и прохождения HTTPS health check.
+LocalSystem не используется. При обновлении старая служба с внутренним именем MedialogSigningService останавливается; она остаётся зарегистрированной, но её автозапуск отключается для безопасного отката.
 
 ## CryptoPro и профиль
 
