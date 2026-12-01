@@ -1,4 +1,4 @@
-![[assets/medialog-sign-logo.svg|640]]
+![[assets/Логотип Medialog Sign CryptoPro с щитом и пером.png|640]]
 
 # Medialog Sign CryptoPro
 
