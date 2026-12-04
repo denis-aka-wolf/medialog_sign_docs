@@ -58,7 +58,7 @@ Invitation создаётся администратором и предназн
 }
 ```
 
-Сервер проверяет PKCS#10 proof-of-possession, принимает RSA 3072–4096 (по политике issuer), не копирует subject/extensions CSR, формирует сертификат clientAuth и атомарно регистрирует сертификат с потреблением invitation. Закрытый ключ остаётся на клиенте. `pfxPassword` в этом режиме запрещён.
+Сервер проверяет PKCS#10 proof-of-possession, принимает RSA 3072–4096 (по политике issuer), не копирует subject/extensions CSR, формирует сертификат clientAuth и атомарно регистрирует сертификат с потреблением invitation. Закрытый ключ остаётся на клиенте. Отдельное поле `pfxPassword` не требуется и не принимается контрактом запроса.
 
 Ответ содержит `keyMode=client-generated`, `certificatePem`, `issuingCaCertificatePem`, `rootCaCertificatePem`, `rootCaThumbprint`, `thumbprint`, `notBeforeUtc`, `notAfterUtc`.
 
@@ -68,12 +68,11 @@ Invitation создаётся администратором и предназн
 
 ```json
 {
-  "invitationToken": "<ONE_TIME_TOKEN>",
-  "pfxPassword": "<SAME_INVITATION_TOKEN>"
+  "invitationToken": "<ONE_TIME_TOKEN>"
 }
 ```
 
-Клиент использует invitation token как пароль PKCS#12. Это 256-битный случайный секрет, поэтому он позволяет повторить запрос без сохранения дополнительного пароля. Пароль не является вторым фактором и не передаётся отдельно от invitation.
+Сервер использует invitation token как пароль PKCS#12; клиент использует тот же токен для импорта PFX. Это 256-битный случайный секрет, поэтому он позволяет повторить запрос без сохранения дополнительного пароля. Пароль не является вторым фактором и не передаётся отдельно от invitation.
 
 Сервер создаёт RSA-3072 ключевую пару, выпускает clientAuth сертификат, экспортирует PFX и сохраняет recovery artifact. PFX шифруется AES-256-GCM; AES-ключ оборачивается открытым ключом Issuing CA через RSA-OAEP-SHA256. SQLite транзакционно регистрирует сертификат, artifact и consumption приглашения.
 
