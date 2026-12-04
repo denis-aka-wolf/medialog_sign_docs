@@ -60,6 +60,28 @@ erDiagram
 - Временные метки сохраняются в UTC в ISO 8601 round-trip.
 - Audit query ограничивает выдачу диапазоном 1–500 записей.
 
+## Enrollment recovery artifacts
+
+Для server-generated режима действует дополнительная таблица `EnrollmentArtifacts`:
+
+| Поле | Назначение |
+|---|---|
+| TokenHash | SHA-256 hash invitation token, первичный ключ |
+| ClientId | Владелец сертификата |
+| PasswordHash | SHA-256 hash PFX password |
+| CertificateDer | Публичный DER сертификат |
+| EncryptedPfx | PFX, зашифрованный AES-256-GCM |
+| EncryptedKey | AES key, обёрнутый открытым ключом Issuing CA через RSA-OAEP-SHA256 |
+| Nonce / Tag | Параметры AES-GCM |
+| Thumbprint / SerialNumber / Subject / Issuer | Метаданные сертификата |
+| NotBeforeUtc / NotAfterUtc / CreatedUtc | Срок действия и время создания |
+
+Запись `EnrollmentArtifacts`, строка `ClientCertificates` и consumption invitation создаются в одной транзакции. При повторном запросе сервер находит artifact по hash invitation, сверяет пароль через fixed-time comparison, проверяет активность клиента/сертификата и расшифровывает PFX.
+
+Plaintext PFX и plaintext password в SQLite не хранятся. Серверный процесс кратковременно имеет PFX в памяти при выпуске и формировании ответа. Recovery artifact хранится 30 дней; просроченные строки удаляются при следующем запросе восстановления. Для расшифрования требуется прежний private key Issuing CA. При ротации Issuing CA старый ключ нельзя уничтожать, пока существуют artifacts, которые им зашифрованы.
+
+PFX password в текущем Flutter workflow равен invitation token. Это позволяет повторить запрос после потери HTTP-ответа без дополнительного локального хранилища секрета. Это не второй фактор, так как оба значения совпадают.
+
 ## Авторизация
 
 При registry trust mode сервис после проверки цепочки ищет thumbprint client certificate в `ClientCertificates`, связывает его с `Clients` и допускает только активную запись и активный, неистёкший сертификат. Роли берутся из client record.
