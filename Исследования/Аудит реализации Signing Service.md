@@ -53,9 +53,9 @@ HTTP 200 при verify означает успешную обработку за
 
 ## 4. Важное расхождение лимитов HTTP
 
-В `SigningApiEndpoints.cs` задан `RequestSizeLimit(MaxRequestBytes)`, где MaxRequestBytes = 2 × 32 MiB + 1 MiB. Однако в `Program.cs` глобальный `KestrelServerOptions.Limits.MaxRequestBodySize` установлен в 128 KiB.
+В `SigningApiEndpoints.cs` задано endpoint metadata `RequestSizeLimit(MaxRequestBytes)`, где MaxRequestBytes = 2 × 32 MiB + 1 MiB. В `Program.cs` глобальный `KestrelServerOptions.Limits.MaxRequestBodySize` установлен в 128 KiB.
 
-Эти значения конфликтуют. Фактический эффективный лимит зависит от того, как metadata endpoint и Kestrel feature взаимодействуют в целевой конфигурации; считать 32 MiB на файл гарантированными нельзя без end-to-end теста через реальный Kestrel host. Это отдельный release blocker для заявленного размера файлов.
+Это потенциальное расхождение конфигурации, но статического чтения недостаточно, чтобы объявить его доказанным runtime-дефектом: необходимо подтвердить, что конкретная metadata применяется в используемом pipeline и меняет `IHttpMaxRequestBodySizeFeature` до чтения multipart body. Документация Microsoft описывает per-request override через metadata/attribute в соответствующих endpoint/action сценариях и прямую настройку `IHttpMaxRequestBodySizeFeature`; окончательный ответ для данного Minimal API host даёт интеграционный тест на реальном Kestrel. До такого теста 32 MiB на файл следует считать заявленным лимитом endpoint, но не подтверждённым фактическим лимитом транспорта.
 
 ## 5. Жизненный цикл Native Bridge
 
@@ -107,7 +107,16 @@ HTTP 200 при verify означает успешную обработку за
 | Средний | Каждый запрос создаёт отдельный Bridge process | Измерить latency и стоимость старта; сравнить с worker/queue архитектурой |
 | Средний | Revocation feed прикладной, а не X.509 CRL/OCSP | Проверить canonical serialization, freshness, rollback/replay и клиентское применение |
 
-## 9. Источники и воспроизводимость
+## 9. Внешние технические источники
+
+- Microsoft, Kestrel request body limits: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel/options?view=aspnetcore-10.0
+- Microsoft, ASP.NET Core file upload limits and per-request override: https://learn.microsoft.com/en-us/aspnet/core/mvc/models/file-uploads
+- CryptoPro, CAdES SDK reference: https://docs.cryptopro.ru/cades/reference
+- Microsoft, Windows key storage locations and identities: https://learn.microsoft.com/en-us/windows/desktop/SecCNG/key-storage-and-retrieval
+
+Эти материалы подтверждают общие механизмы платформ, но не заменяют проверку конкретной версии CryptoPro Runtime, настроек Windows и сборки Medialog Sign.
+
+## 10. Источники и воспроизводимость
 
 Основной исходный репозиторий: https://github.com/denis-aka-wolf/medialog_sign_cryptopro
 
