@@ -7,7 +7,7 @@ status: implemented-not-runtime-verified
 
 ## Назначение
 
-Администратор может загрузить контейнер PKCS##7 с расширением `.p7b` через вкладку API Console клиента Medialog Sign. Клиент передаёт файл серверу по HTTPS с mTLS. Установка выполняется на сервере, в контексте Windows identity процесса Signing Service.
+Администратор может загрузить контейнер PKCS#7 с расширением `.p7b` через вкладку API Console клиента Medialog Sign. Клиент передаёт файл серверу по HTTPS с mTLS. Установка выполняется на сервере, в контексте Windows identity процесса Signing Service.
 
 Endpoint:
 
