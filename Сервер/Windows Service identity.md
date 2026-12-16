@@ -61,7 +61,7 @@ CryptoPro поддерживает разные типы носителей и �
 
 ## Импорт PKCS#12 с закрытым ключом
 
-Endpoint `POST /api/v1/admin/certificates/import-pkcs12` принимает `.pfx/.p12` и пароль через multipart. Серверный endpoint потоково разбирает multipart и ограничивает размер файла 32 MiB. PFX импортируется в machine keyset с `PersistKeySet`, без `Exportable`, под service identity. Сертификат помещается в `CurrentUser\\MY`, промежуточные CA — в `CurrentUser\\CA`; root из PFX не становится доверенным автоматически.
+Endpoint `POST /api/v1/admin/certificates/import-pkcs12` принимает `.pfx/.p12` и пароль через multipart. Серверный endpoint потоково разбирает multipart и ограничивает размер файла 32 MiB. PFX импортируется в machine keyset с `PersistKeySet`, без `Exportable`, под service identity. Сертификат помещается в `CurrentUser\MY`, промежуточные CA — в `CurrentUser\CA`; root из PFX не становится доверенным автоматически.
 
 После установки endpoint вызывает Native Bridge, создаёт тестовую CAdES-BES detached подпись и проверяет её. HTTP 200 возвращается только при успешном создании и проверке подписи. Наличие сертификата в хранилище без этой проверки не считается успешным импортом.
 
