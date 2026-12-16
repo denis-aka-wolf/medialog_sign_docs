@@ -24,7 +24,7 @@ Multipart-поля:
 | Поле | Тип | Обязательность | Ограничение |
 |---|---|---:|---|
 | `certificateBundle` | file | да | `.pfx` или `.p12`, 1 байт – 32 MiB |
-| `password` | text | да | до 4096 символов |
+| `password` | text | да | до 16 KiB в UTF-8 |
 
 Требуются mTLS и серверная роль `Admin`. Повышение прав Flutter-клиента на клиентском компьютере не требуется и не предоставляет дополнительных прав серверной службе.
 
@@ -113,6 +113,10 @@ GET /api/v1/admin/certificates
 | 400 | `INVALID_FILE_EXTENSION` | расширение не .pfx/.p12 |
 | 400 | `INVALID_FILE_SIZE` | файл пуст или превышает лимит |
 | 400 | `PFX_PASSWORD_REQUIRED` | отсутствует пароль |
+| 400 | `PASSWORD_TOO_LONG` | парольное поле превышает 16 KiB |
+| 400 | `INVALID_PASSWORD_ENCODING` | пароль не является корректным UTF-8 |
+| 400 | `DUPLICATE_PASSWORD_FIELD` | поле password передано несколько раз |
+| 400 | `UNEXPECTED_MULTIPART_FIELD` | передано неизвестное multipart-поле |
 | 400 | `INVALID_PKCS12_OR_PASSWORD` | неверный пароль или файл не PKCS#12 |
 | 400 | `PKCS12_SIGNER_CERTIFICATE_COUNT` | не ровно один конечный сертификат с закрытым ключом |
 | `SIGNER_CERTIFICATE_OUTSIDE_VALIDITY` | сертификат не действует на текущую дату |
