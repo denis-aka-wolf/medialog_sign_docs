@@ -84,7 +84,7 @@ Endpoint классифицирует сертификаты по Basic Constrai
 ## Проверки после импорта
 
 1. Вызвать `GET /api/v1/admin/certificates` и проверить, что конечный сертификат появился в signer store, который использует Native Bridge.
-2. Проверить Root/CA в соответствующих машинных хранилищах Windows.
+2. Проверить Root/CA в соответствующих хранилищах профиля Windows identity Signing Service.
 3. Убедиться, что для сертификата подписанта присутствует корректная связь с CryptoPro private-key container. Наличие сертификата в MY само по себе этого не гарантирует.
 4. Проверить права фактической service identity на закрытый ключ.
 5. Выполнить `POST /api/v1/admin/diagnostics/signing-test/{thumbprint}` и убедиться в успешной тестовой CAdES-подписи и проверке.
